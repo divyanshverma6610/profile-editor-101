@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Scan, X } from "lucide-react";
+import { Check, Scan } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Dialog from "@/components/Dialog";
 import { Slider } from "@/components/ui/slider";
 import {
   loadImage,
@@ -54,15 +55,6 @@ export default function CropModal() {
     return () => ro.disconnect();
   }, [pending]);
 
-  useEffect(() => {
-    if (!pending) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeCrop();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pending, closeCrop]);
-
   const iw = img?.naturalWidth ?? 0;
   const ih = img?.naturalHeight ?? 0;
   const cover = iw && ih && stage ? Math.max(stage / iw, stage / ih) : 1;
@@ -107,29 +99,14 @@ export default function CropModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="max-h-[92dvh] w-full max-w-[520px] overflow-y-auto overscroll-contain rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6">
-        <div className="flex items-center justify-between">
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0A0A0A]/45">
-            Adjust crop — 1:1
-          </p>
-          <button
-            type="button"
-            aria-label="Cancel"
-            onClick={closeCrop}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#0A0A0A]/50 transition-colors duration-200 hover:bg-[#0A0A0A]/5 hover:text-[#0A0A0A]"
-          >
-            <X size={14} strokeWidth={1.5} />
-          </button>
-        </div>
-
+    <Dialog title="Crop your photo" onClose={closeCrop}>
         <div
           ref={stageRef}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative mx-auto mt-4 aspect-square w-full max-w-[400px] touch-none select-none overflow-hidden rounded-lg border border-[#E5E5E5] bg-[#FAFAFA]"
+          className="relative mx-auto mt-4 aspect-square w-full max-w-[400px] touch-none select-none overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface-2)]"
           style={{ cursor: dragRef.current ? "grabbing" : "grab" }}
         >
           {img && stage > 0 && (
@@ -157,7 +134,7 @@ export default function CropModal() {
           </div>
           {!img && (
             <div className="absolute inset-0 grid place-items-center">
-              <p className="font-mono text-[10px] tracking-[0.2em] text-[#0A0A0A]/40">
+              <p className="font-mono text-[10px] tracking-[0.2em] text-[var(--muted)]">
                 LOADING…
               </p>
             </div>
@@ -165,10 +142,11 @@ export default function CropModal() {
         </div>
 
         <div className="mt-5 flex items-center gap-4">
-          <span className="w-12 font-mono text-[10px] tracking-[0.18em] text-[#0A0A0A]/45">
+          <span className="w-12 font-mono text-[10px] tracking-[0.18em] text-[var(--muted)]">
             ZOOM
           </span>
           <Slider
+            aria-label="Crop zoom"
             value={[zoom]}
             min={1}
             max={3}
@@ -179,7 +157,7 @@ export default function CropModal() {
               setOffset((o) => clampOffset(o.x, o.y, kk));
             }}
           />
-          <span className="w-10 text-right font-mono text-[10px] text-[#0A0A0A]/45">
+          <span className="w-10 text-right font-mono text-[10px] text-[var(--muted)]">
             {zoom.toFixed(2)}×
           </span>
         </div>
@@ -191,7 +169,7 @@ export default function CropModal() {
               setZoom(1);
               setOffset({ x: 0, y: 0 });
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E5E5] px-4 text-xs text-[#0A0A0A] transition-colors duration-200 hover:bg-[#0A0A0A]/5"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--line)] px-4 text-xs text-[var(--ink)] transition-colors duration-200 hover:bg-[#0A0A0A]/5"
           >
             <Scan size={13} strokeWidth={1.5} />
             Center
@@ -206,7 +184,6 @@ export default function CropModal() {
             Apply crop
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

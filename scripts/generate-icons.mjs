@@ -11,7 +11,7 @@
  * Run: node scripts/generate-icons.mjs
  */
 import sharp from "sharp";
-import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
@@ -74,13 +74,6 @@ const icoEntries = [];
 for (const s of icoSizes) icoEntries.push({ size: s, buf: await pngAt(s) });
 await writeFile(path.join(root, "public/favicon.ico"), await buildIco(icoEntries));
 console.log("wrote public/favicon.ico (16/32/48)");
-
-// Next.js App Router file conventions (auto-emitted <link> tags).
-await mkdir(path.join(root, "src/app"), { recursive: true });
-await copyFile(path.join(root, "public/favicon.ico"), path.join(root, "src/app/favicon.ico"));
-await copyFile(path.join(root, "public/apple-touch-icon.png"), path.join(root, "src/app/apple-icon.png"));
-await copyFile(path.join(root, "public/favicon-32x32.png"), path.join(root, "src/app/icon.png"));
-console.log("copied src/app/favicon.ico, src/app/apple-icon.png, src/app/icon.png");
 
 // ---- OG image (1200x630) ---------------------------------------------------
 const ogLogo = await sharp(svg, { density: 512 }).resize(228, 228).png().toBuffer();

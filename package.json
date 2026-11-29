@@ -1,9 +1,9 @@
 {
-  "name": "nextjs-postgresql-template",
+  "name": "portraitify",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/package-static.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
@@ -11,14 +11,12 @@
   "dependencies": {
     "@radix-ui/react-slider": "^1.2.3",
     "@radix-ui/react-switch": "^1.1.3",
-    "@types/p5": "^1.7.6",
     "clsx": "^2.1.1",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
     "geist": "^1.3.1",
     "lucide-react": "^0.516.0",
     "next": "16.2.6",
-    "p5": "^1.11.3",
     "pg": "8.20.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
