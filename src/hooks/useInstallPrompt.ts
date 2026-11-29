@@ -91,12 +91,10 @@ export function useInstallPrompt(): InstallState {
   const promptInstall = useCallback(async () => {
     const deferred = window.__pwaInstall?.prompt;
     if (!deferred) return;
+    window.__pwaInstall = { prompt: null };
+    setHasPrompt(false);
     await deferred.prompt();
-    const choice = await deferred.userChoice;
-    if (choice.outcome === "accepted") {
-      window.__pwaInstall = { prompt: null };
-      setHasPrompt(false);
-    }
+    await deferred.userChoice;
   }, []);
 
   if (!mounted) return { status: "unavailable" };

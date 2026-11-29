@@ -4,7 +4,11 @@ export type EffectId =
   | "dots"
   | "halftone"
   | "waveform"
-  | "ascii";
+  | "ascii"
+  | "crosshatch"
+  | "mosaic"
+  | "dither"
+  | "contours";
 
 export interface EffectParams {
   /** 20 – 200 */

@@ -3,7 +3,7 @@ import { INK, PAPER } from "./types";
 /**
  * Effects compile to a list of vector primitives. The same primitive list
  * drives three render targets:
- *   1. the p5.js live preview   (lib/effects/p5painter.ts)
+ *   1. the live canvas preview
  *   2. a Canvas 2D PNG exporter (paintCanvas, below)
  *   3. an SVG serializer        (buildSvg, below)
  * keeping pixels and vectors perfectly in sync.
@@ -42,7 +42,14 @@ export interface TextPrim {
   px: number;
 }
 
-export type Prim = CirclePrim | PolylinePrim | VarlinePrim | BandPrim | TextPrim;
+interface SquarePrim {
+  kind: "square";
+  x: number;
+  y: number;
+  side: number;
+}
+
+export type Prim = SquarePrim | CirclePrim | PolylinePrim | VarlinePrim | BandPrim | TextPrim;
 
 const MONO_STACK = `"Geist Mono", "JetBrains Mono", ui-monospace, monospace`;
 
@@ -53,15 +60,20 @@ const MONO_STACK = `"Geist Mono", "JetBrains Mono", ui-monospace, monospace`;
 export function paintCanvas(
   ctx: CanvasRenderingContext2D,
   prims: Prim[],
-  size: number
+  size: number,
+  paper: string = PAPER
 ) {
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = paper;
   ctx.fillRect(0, 0, size, size);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
   for (const prim of prims) {
     switch (prim.kind) {
+      case "square":
+        ctx.fillStyle = INK;
+        ctx.fillRect(prim.x, prim.y, prim.side, prim.side);
+        break;
       case "circle": {
         ctx.beginPath();
         ctx.fillStyle = INK;
@@ -96,7 +108,7 @@ export function paintCanvas(
         ctx.lineTo(prim.pts[prim.pts.length - 2], prim.base);
         ctx.lineTo(prim.pts[0], prim.base);
         ctx.closePath();
-        ctx.fillStyle = PAPER;
+        ctx.fillStyle = paper;
         ctx.fill();
         tracePolyline(ctx, prim.pts, false);
         ctx.strokeStyle = INK;
@@ -130,21 +142,24 @@ function tracePolyline(ctx: CanvasRenderingContext2D, pts: number[], close?: boo
 
 const f = (n: number) => Math.round(n * 10) / 10;
 
-export function buildSvg(prims: Prim[], size: number): string {
+export function buildSvg(prims: Prim[], size: number, paper: string = PAPER): string {
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">`,
-    `<rect width="${size}" height="${size}" fill="${PAPER}"/>`,
+    `<rect width="${size}" height="${size}" fill="${paper}"/>`,
   ];
 
   for (const prim of prims) {
     switch (prim.kind) {
+      case "square":
+        parts.push(`<rect x="${f(prim.x)}" y="${f(prim.y)}" width="${f(prim.side)}" height="${f(prim.side)}" fill="${INK}"/>`);
+        break;
       case "circle":
         parts.push(
           `<circle cx="${f(prim.x)}" cy="${f(prim.y)}" r="${f(prim.r)}" fill="${INK}"/>`
         );
         break;
       case "polyline": {
-        const points = pairPoints(prim.pts);
+        const points = pairPoints(prim.close ? [...prim.pts, ...prim.pts.slice(0, 2)] : prim.pts);
         parts.push(
           `<polyline points="${points}" fill="none" stroke="${INK}" stroke-width="${f(
             prim.w
@@ -161,7 +176,7 @@ export function buildSvg(prims: Prim[], size: number): string {
         parts.push(
           `<polygon points="${curve} ${lastX},${f(prim.base)} ${firstX},${f(
             prim.base
-          )}" fill="${PAPER}"/>`,
+          )}" fill="${paper}"/>`,
           `<polyline points="${curve}" fill="none" stroke="${INK}" stroke-width="${f(
             prim.w
           )}" stroke-linecap="round" stroke-linejoin="round"/>`

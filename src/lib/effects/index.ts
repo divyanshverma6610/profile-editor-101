@@ -3,6 +3,7 @@ import { buildDots } from "./dots";
 import { buildHalftone } from "./halftone";
 import { buildLines } from "./lines";
 import type { Prim } from "./primitives";
+import { buildContours, buildCrosshatch, buildDither, buildMosaic } from "./print";
 import { buildSpiral } from "./spiral";
 import type { EffectId, EffectParams, InkSampler } from "./types";
 import { buildWaveform } from "./waveform";
@@ -16,6 +17,10 @@ export interface EffectDef {
 }
 
 export const EFFECTS: EffectDef[] = [
+  { id: "crosshatch", label: "Crosshatch", svg: true, build: buildCrosshatch },
+  { id: "mosaic", label: "Mosaic", svg: true, build: buildMosaic },
+  { id: "dither", label: "Dither", svg: true, build: buildDither },
+  { id: "contours", label: "Contours", svg: true, build: buildContours },
   { id: "spiral", label: "Spiral", svg: false, build: buildSpiral },
   { id: "lines", label: "Lines", svg: true, build: buildLines },
   { id: "dots", label: "Dots", svg: true, build: buildDots },

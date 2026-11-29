@@ -1,36 +1,16 @@
 import type { NextConfig } from "next";
+// @ts-expect-error The build helper is a native Node ES module.
+import { buildWorker } from "./scripts/build-worker.mjs";
 
-/**
- * Portraitify is a fully client-side PWA. The service worker is hand-rolled
- * (public/sw.js) rather than plugin-generated so offline support works under
- * Next.js 16's Turbopack builds — network-first for documents, cache-first
- * for static assets, with the app shell precached at install time.
- */
 const nextConfig: NextConfig = {
+  compiler: {
+    runAfterProductionCompile: async ({ distDir }) => { await buildWorker(distDir); },
+  },
   async headers() {
-    return [
-      {
-        // Always revalidate the SW script so updates ship immediately.
-        source: "/sw.js",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
-        ],
-      },
-      {
-        source: "/manifest.json",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
-        ],
-      },
-      {
-        // Icons are immutable fingerprints of the build.
-        source: "/icons/:path*",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-        ],
-      },
-    ];
+    return ["/sw.js", "/manifest.json"].map(source => ({
+      source,
+      headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+    }));
   },
 };
-
 export default nextConfig;
