@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,7 +9,7 @@ export interface BeforeInstallPromptEvent extends Event {
 
 declare global {
   interface Window {
-    __pwaInstall?: { prompt: BeforeInstallPromptEvent | null };
+    __pwaInstall?: { prompt: BeforeInstallPromptEvent | null; installed?: boolean };
   }
 }
 
@@ -35,71 +35,36 @@ function inStandalone(): boolean {
   );
 }
 
-/**
- * Tracks PWA installability. The actual `beforeinstallprompt` event is
- * captured pre-hydration by an inline script (see layout.tsx) and stashed
- * on `window.__pwaInstall` — this hook simply observes that stash, so the
- * install button works regardless of when the event fired.
- *
- * All window access happens after mount: SSR and the first client render
- * both return "unavailable", keeping hydration identical.
- */
+// The early script in layout.tsx captures prompts before hydration. Both the
+// header and footer observe the same prompt, which can only be used once.
+function subscribe(callback: () => void) {
+  const display = window.matchMedia("(display-mode: standalone)");
+  display.addEventListener("change", callback);
+  window.addEventListener("pwa-install-available", callback);
+  window.addEventListener("pwa-installed", callback);
+  return () => {
+    display.removeEventListener("change", callback);
+    window.removeEventListener("pwa-install-available", callback);
+    window.removeEventListener("pwa-installed", callback);
+  };
+}
+
+function status(): InstallState["status"] {
+  if (window.__pwaInstall?.installed || inStandalone()) return "installed";
+  if (window.__pwaInstall?.prompt) return "can-install";
+  return isIos() ? "ios" : "unavailable";
+}
+
+async function promptInstall() {
+  const deferred = window.__pwaInstall?.prompt;
+  if (!deferred) return;
+  window.__pwaInstall = { prompt: null };
+  window.dispatchEvent(new CustomEvent("pwa-install-available"));
+  await deferred.prompt();
+  await deferred.userChoice;
+}
+
 export function useInstallPrompt(): InstallState {
-  const [mounted, setMounted] = useState(false);
-  const [installed, setInstalled] = useState(false);
-  const [isIosDevice, setIsIosDevice] = useState(false);
-  const [hasPrompt, setHasPrompt] = useState(false);
-
-  useEffect(() => {
-    setIsIosDevice(isIos());
-    setInstalled(inStandalone());
-    setHasPrompt(!!window.__pwaInstall?.prompt);
-    setMounted(true);
-
-    const onAvailable = () => setHasPrompt(true);
-    const onInstalled = () => {
-      setInstalled(true);
-      setHasPrompt(false);
-    };
-    // Fallback: if the inline capture script was bypassed, catch the
-    // native event here too (and feed the stash so promptInstall works).
-    const onNativePrompt = (e: Event) => {
-      e.preventDefault();
-      window.__pwaInstall = { prompt: e as BeforeInstallPromptEvent };
-      setHasPrompt(true);
-    };
-
-    const media = window.matchMedia("(display-mode: standalone)");
-    const onMode = (e: MediaQueryListEvent) => {
-      if (e.matches) onInstalled();
-    };
-
-    window.addEventListener("pwa-install-available", onAvailable);
-    window.addEventListener("pwa-installed", onInstalled);
-    window.addEventListener("beforeinstallprompt", onNativePrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    media.addEventListener("change", onMode);
-    return () => {
-      window.removeEventListener("pwa-install-available", onAvailable);
-      window.removeEventListener("pwa-installed", onInstalled);
-      window.removeEventListener("beforeinstallprompt", onNativePrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-      media.removeEventListener("change", onMode);
-    };
-  }, []);
-
-  const promptInstall = useCallback(async () => {
-    const deferred = window.__pwaInstall?.prompt;
-    if (!deferred) return;
-    window.__pwaInstall = { prompt: null };
-    setHasPrompt(false);
-    await deferred.prompt();
-    await deferred.userChoice;
-  }, []);
-
-  if (!mounted) return { status: "unavailable" };
-  if (installed) return { status: "installed" };
-  if (hasPrompt) return { status: "can-install", promptInstall };
-  if (isIosDevice) return { status: "ios" };
-  return { status: "unavailable" };
+  const state = useSyncExternalStore(subscribe, status, () => "unavailable" as const);
+  return state === "can-install" ? { status: state, promptInstall } : { status: state };
 }

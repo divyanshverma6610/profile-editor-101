@@ -1,18 +1,22 @@
-import type { Paper } from "./collection";
+import { FEATURED, type Paper, type Ink } from "./collection";
 import { create } from "zustand";
 import type { EffectId, EffectParams } from "./effects";
 
 export const DEFAULTS: Record<EffectId, EffectParams> = {
-  crosshatch: { density: 156, strokeWeight: 2.2, contrast: 15, invert: false },
-  mosaic: { density: 126, strokeWeight: 2.3, contrast: 18, invert: false },
-  dither: { density: 152, strokeWeight: 3.4, contrast: 12, invert: false },
-  contours: { density: 90, strokeWeight: 1.5, contrast: 8, invert: false },
-  spiral: { density: 96, strokeWeight: 1.6, contrast: 25, invert: false },
-  lines: { density: 110, strokeWeight: 1.4, contrast: 25, invert: false },
-  dots: { density: 82, strokeWeight: 1.8, contrast: 25, invert: false },
-  halftone: { density: 174, strokeWeight: 3.9, contrast: 7, invert: false },
-  waveform: { density: 100, strokeWeight: 1.4, contrast: 25, invert: false },
-  ascii: { density: 74, strokeWeight: 1.2, contrast: 25, invert: false },
+  screenprint: { density: 150, strokeWeight: 2.6, contrast: 6, invert: false },
+  engraving: { density: 136, strokeWeight: 2.6, contrast: 6, invert: false },
+  cyanotype: { density: 120, strokeWeight: 2.5, contrast: 6, invert: false },
+  risograph: { density: 136, strokeWeight: 2.8, contrast: 10, invert: false },
+  crosshatch: { density: 180, strokeWeight: 3.8, contrast: 16, invert: false },
+  mosaic: { density: 155, strokeWeight: 2.3, contrast: 21, invert: false },
+  dither: { density: 178, strokeWeight: 3.8, contrast: 17, invert: false },
+  contours: { density: 132, strokeWeight: 1.1, contrast: 6, invert: false },
+  spiral: { density: 146, strokeWeight: 2.6, contrast: 13, invert: false },
+  lines: { density: 134, strokeWeight: 2.4, contrast: 5, invert: false },
+  dots: { density: 118, strokeWeight: 3.7, contrast: 21, invert: false },
+  halftone: { density: 156, strokeWeight: 3.9, contrast: 9, invert: false },
+  waveform: { density: 150, strokeWeight: 2.5, contrast: 15, invert: false },
+  ascii: { density: 125, strokeWeight: 3.1, contrast: 15, invert: false },
 };
 
 export type ImageStatus = "empty" | "loading" | "ready";
@@ -23,11 +27,14 @@ export interface PendingSource {
 }
 
 interface PortraitifyState {
+  ink: Ink;
+  setInk: (ink: Ink) => void;
   paper: Paper;
   setPaper: (paper: Paper) => void;
   demoPhoto: string;
   setDemoPhoto: (demoPhoto: string) => void;
   ownPhoto: boolean;
+  useSample: () => void;
   effect: EffectId;
   params: Record<EffectId, EffectParams>;
   setEffect: (effect: EffectId) => void;
@@ -50,12 +57,15 @@ interface PortraitifyState {
 }
 
 export const usePortraitify = create<PortraitifyState>()((set, get) => ({
-  paper: "Lilac",
+  ink: FEATURED[0].ink,
+  setInk: (ink) => set({ ink }),
+  paper: FEATURED[0].paper,
   setPaper: (paper) => set({ paper }),
-  demoPhoto: "muse",
+  demoPhoto: FEATURED[0].photo,
   setDemoPhoto: (demoPhoto) => set({ demoPhoto }),
   ownPhoto: false,
-  effect: "halftone",
+  useSample: () => set({ ownPhoto: false, imageStatus: "loading", fileName: null }),
+  effect: FEATURED[0].id,
   params: DEFAULTS,
   setEffect: (effect) => set({ effect }),
   setNumericParam: (key, value) => {

@@ -1,9 +1,13 @@
-<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="102" fill="#C5A5F3"/>
-  <g transform="rotate(33 256 256)" fill="none" stroke="#21172F" stroke-width="18">
-    <ellipse cx="256" cy="256" rx="122" ry="159"/>
-    <ellipse cx="256" cy="256" rx="91" ry="130"/>
-    <ellipse cx="256" cy="256" rx="60" ry="99"/>
-    <ellipse cx="256" cy="256" rx="29" ry="66"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+  <rect width="512" height="512" fill="#1345ef"/>
+  <g transform="translate(56 56) scale(10)">
+    <g fill="white" transform="rotate(29 20 20)">
+      <ellipse cx="5.2" cy="20" rx="1.65" ry="10.8"/>
+      <ellipse cx="10.3" cy="20" rx="2.1" ry="16"/>
+      <ellipse cx="16.4" cy="20" rx="2.65" ry="19.1"/>
+      <ellipse cx="23.3" cy="20" rx="3" ry="19.1"/>
+      <ellipse cx="30.2" cy="20" rx="2.85" ry="16"/>
+      <ellipse cx="36.2" cy="20" rx="2.1" ry="9.7"/>
+    </g>
   </g>
 </svg>

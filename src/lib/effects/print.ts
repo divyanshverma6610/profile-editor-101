@@ -14,11 +14,11 @@ export function buildCrosshatch(size: number, ink: InkSampler, p: EffectParams):
       const x = (col + 0.5) * cell;
       const y = (row + 0.5) * cell;
       const tone = ink(x / size, y / size);
-      const w = cell * (0.07 + 0.06 * p.strokeWeight);
-      const length = cell * Math.min(0.54, tone * 0.85);
+      const w = cell * (0.025 + 0.12 * p.strokeWeight * tone ** 1.2);
+      const length = cell * Math.min(0.5, tone * 1.2);
       if (tone > 0.06) marks.push({ kind: "polyline", w, pts: [x-length, y+length, x+length, y-length] });
-      if (tone > 0.35) {
-        const cross = (tone - 0.35) * cell * 0.86;
+      if (tone > 0.48) {
+        const cross = (tone - 0.48) * cell;
         marks.push({ kind: "polyline", w, pts: [x-cross, y-cross, x+cross, y+cross] });
       }
     }

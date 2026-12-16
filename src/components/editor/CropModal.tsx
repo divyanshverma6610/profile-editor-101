@@ -10,7 +10,7 @@ import {
   sourceStore,
   PROCESS_RES,
 } from "@/lib/imageUtils";
-import { usePortraitify } from "@/lib/store";
+import { usePortraitify, type PendingSource } from "@/lib/store";
 
 /**
  * 1:1 crop editor. The image is cover-fitted into a square stage; the user
@@ -19,11 +19,16 @@ import { usePortraitify } from "@/lib/store";
  */
 export default function CropModal() {
   const pending = usePortraitify((s) => s.pendingSource);
+  return pending ? <CropPhoto key={pending.url} pending={pending}/> : null;
+}
+
+function CropPhoto({ pending }: { pending: PendingSource }) {
   const closeCrop = usePortraitify((s) => s.closeCrop);
   const commitImage = usePortraitify((s) => s.commitImage);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ px: number; py: number } | null>(null);
+  const [error, setError] = useState(false);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [stage, setStage] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -31,22 +36,18 @@ export default function CropModal() {
 
   // Load the pending image.
   useEffect(() => {
-    setImg(null);
-    setZoom(1);
-    setOffset({ x: 0, y: 0 });
-    if (!pending) return;
     let alive = true;
     loadImage(pending.url)
       .then((el) => alive && setImg(el))
-      .catch(() => alive && closeCrop());
+      .catch(() => alive && setError(true));
     return () => {
       alive = false;
     };
-  }, [pending, closeCrop]);
+  }, [pending]);
 
   // Measure the stage.
   useLayoutEffect(() => {
-    if (!pending || !stageRef.current) return;
+    if (!stageRef.current) return;
     const el = stageRef.current;
     const measure = () => setStage(el.clientWidth);
     measure();
@@ -69,8 +70,6 @@ export default function CropModal() {
     },
     [iw, ih, stage]
   );
-
-  if (!pending) return null;
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -106,8 +105,7 @@ export default function CropModal() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative mx-auto mt-4 aspect-square w-full max-w-[400px] touch-none select-none overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface-2)]"
-          style={{ cursor: dragRef.current ? "grabbing" : "grab" }}
+          className="relative mx-auto cursor-grab active:cursor-grabbing mt-4 aspect-square w-full max-w-[400px] touch-none select-none overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface-2)]"
         >
           {img && stage > 0 && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -135,7 +133,7 @@ export default function CropModal() {
           {!img && (
             <div className="absolute inset-0 grid place-items-center">
               <p className="font-mono text-[10px] tracking-[0.2em] text-[var(--muted)]">
-                LOADING…
+                {error ? "Unable to open this photo." : "Loading…"}
               </p>
             </div>
           )}
@@ -178,7 +176,7 @@ export default function CropModal() {
             type="button"
             onClick={apply}
             disabled={!img || !stage}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0A0A0A] px-5 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#0A0A0A]/85 disabled:opacity-40"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1141ee] px-5 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#1141ee]/85 disabled:opacity-40"
           >
             <Check size={13} strokeWidth={1.5} />
             Apply crop

@@ -7,6 +7,7 @@ import { clamp01 } from "./utils";
  * new image is committed, never when sliders move.
  */
 export interface SourceLuminance {
+  original: HTMLCanvasElement;
   data: Float32Array;
   res: number;
 }
@@ -43,6 +44,8 @@ export function luminanceFromCrop(
   if (!ctx) throw new Error("Canvas 2D unavailable");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, res, res);
   ctx.drawImage(img, sx, sy, side, side, 0, 0, res, res);
   const raw = ctx.getImageData(0, 0, res, res).data;
   const data = new Float32Array(res * res);
@@ -53,7 +56,7 @@ export function luminanceFromCrop(
     // Rec. 601 luminance, normalized to 0 (black) .. 1 (white).
     data[i] = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   }
-  return { data, res };
+  return { data, res, original: canvas };
 }
 
 /** Center-square cover crop — used for the bundled demo and quick apply. */

@@ -2,9 +2,10 @@
 
 import { Download, FileCode2 } from "lucide-react";
 import { useState } from "react";
-import { buildSvg, effectById, paintCanvas } from "@/lib/effects";
+import SpecularButton from "@/components/SpecularButton";
+import { buildSvg, effectById, renderPrint } from "@/lib/effects";
 import { exportFileName, makeInkSampler, sourceStore, triggerDownload } from "@/lib/imageUtils";
-import { PAPERS } from "@/lib/collection";
+import { INKS, PAPERS } from "@/lib/collection";
 import { usePortraitify } from "@/lib/store";
 
 const EXPORT_SIZE = 1080;
@@ -16,6 +17,7 @@ const EXPORT_SIZE = 1080;
  */
 export default function DownloadButton() {
   const paper = usePortraitify((s) => PAPERS[s.paper]);
+  const color = usePortraitify((s) => INKS[s.ink]);
   const effect = usePortraitify((s) => s.effect);
   const params = usePortraitify((s) => s.params[s.effect]);
   const imageStatus = usePortraitify((s) => s.imageStatus);
@@ -32,20 +34,19 @@ export default function DownloadButton() {
     window.setTimeout(() => {
       try {
         const ink = makeInkSampler(src, params);
-        const prims = def.build(EXPORT_SIZE, ink, params);
         if (kind === "png") {
           const canvas = document.createElement("canvas");
           canvas.width = EXPORT_SIZE;
           canvas.height = EXPORT_SIZE;
           const ctx = canvas.getContext("2d");
           if (!ctx) throw new Error("Canvas 2D unavailable");
-          paintCanvas(ctx, prims, EXPORT_SIZE, paper);
+          renderPrint(ctx, EXPORT_SIZE, def, ink, params, paper, color);
           canvas.toBlob((blob) => {
             if (blob) triggerDownload(blob, exportFileName(effect, "png"));
             setBusy(null);
           }, "image/png");
-        } else {
-          const svg = buildSvg(prims, EXPORT_SIZE, paper);
+        } else if (def.svg) {
+          const svg = buildSvg(def.build(EXPORT_SIZE, ink, params), EXPORT_SIZE, paper, color);
           triggerDownload(new Blob([svg], { type: "image/svg+xml" }), exportFileName(effect, "svg"));
           setBusy(null);
         }
@@ -57,8 +58,23 @@ export default function DownloadButton() {
 
   return (
     <div className="download-actions">
-      <button className="btn primary" onClick={() => run("png")} disabled={!ready || busy !== null}><Download size={16}/>{busy === "png" ? "Rendering…" : "Download PNG"}</button>
-      {def.svg && <button className="btn secondary" onClick={() => run("svg")} disabled={!ready || busy !== null}><FileCode2 size={16}/>{busy === "svg" ? "Rendering…" : "SVG"}</button>}
+      <SpecularButton
+        size="md"
+        radius={14}
+        baseColor="#1141ee"
+        className="primary"
+        onClick={() => run("png")}
+        disabled={!ready || busy !== null}
+      >
+        <Download size={16} />
+        {busy === "png" ? "Rendering…" : "Download PNG"}
+      </SpecularButton>
+      {def.svg && (
+        <button className="btn secondary" onClick={() => run("svg")} disabled={!ready || busy !== null}>
+          <FileCode2 size={16} />
+          {busy === "svg" ? "Rendering…" : "SVG"}
+        </button>
+      )}
     </div>
   );
 }

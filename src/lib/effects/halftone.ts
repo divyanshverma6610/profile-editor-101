@@ -24,7 +24,7 @@ export function buildHalftone(size: number, ink: InkSampler, p: EffectParams): P
     for (let gx = -half; gx <= half; gx += cell) {
       const x = cx + gx * cos - gy * sin;
       const y = cy + gx * sin + gy * cos;
-      if (x < 0 || x > size || y < 0 || y > size) continue;
+      if (x < -cell || x > size + cell || y < -cell || y > size + cell) continue;
       const d = ink(x / size, y / size);
       const r = Math.min(Math.pow(d, 0.85) * cell * gain, cell * 0.78);
       if (r > cell * 0.05) prims.push({ kind: "circle", x, y, r });
