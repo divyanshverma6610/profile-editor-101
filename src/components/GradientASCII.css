@@ -1,0 +1,23 @@
+.gradient-ascii-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.gradient-ascii-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Still frames of the same horizon when WebGL 2 is unavailable. */
+.gradient-ascii-container[data-fallback] {
+  background: center / 100% 100% no-repeat url("/horizon.webp");
+}
+.gradient-ascii-container[data-fallback] canvas { display: none; }
+@media (max-width: 740px) {
+  .gradient-ascii-container[data-fallback] { background-image: url("/horizon-mobile.webp"); }
+}

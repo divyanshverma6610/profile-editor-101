@@ -76,7 +76,16 @@ await writeFile(path.join(root, "public/favicon.ico"), await buildIco(icoEntries
 console.log("wrote public/favicon.ico (16/32/48)");
 
 // ---- OG image (1200x630) ---------------------------------------------------
-const sky = await sharp("public/sky.webp").resize(1200, 630, { fit: "fill" }).toBuffer();
+const horizon = await sharp("public/horizon.webp").resize(1200, 630, { fit: "fill" }).toBuffer();
+const paper = Buffer.from(
+  `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+     <radialGradient id="wash" cx="26%" cy="49%" r="57%">
+       <stop offset="0.3" stop-color="#f6f8ff" stop-opacity=".95"/>
+       <stop offset="1" stop-color="#f6f8ff" stop-opacity=".27"/>
+     </radialGradient>
+     <rect width="1200" height="630" fill="url(#wash)"/>
+   </svg>`
+);
 const portrait = await sharp("public/proofs/hero-screenprint.webp").resize(590).toBuffer();
 const logo = await sharp(Buffer.from(mark)).resize(65).png().toBuffer();
 const wordmark = Buffer.from(
@@ -87,8 +96,10 @@ const wordmark = Buffer.from(
     </g>
   </svg>`
 );
-await sharp(sky)
+await sharp({ create: { width: 1200, height: 630, channels: 3, background: "#f6f8ff" } })
   .composite([
+    { input: horizon, left: 0, top: 0 },
+    { input: paper, left: 0, top: 0 },
     { input: portrait, left: 576, top: 40, blend: "multiply" },
     { input: logo, left: 73, top: 159 },
     { input: wordmark, left: 0, top: 0 },

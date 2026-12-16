@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
+import Horizon from "../Horizon";
 import ControlPanel from "./ControlPanel";
 import CropModal from "./CropModal";
 import PreviewCanvas from "./PreviewCanvas";
@@ -41,6 +42,7 @@ export default function Editor() {
       </div>
       <div className="studio-grid">
         <section className="preview-area" aria-label="Live preview">
+          <Horizon />
           <PreviewCanvas />
         </section>
         <aside className="control-panel" aria-label="Portrait controls">

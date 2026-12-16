@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react";
 import Header from "./Header";
+import Horizon from "./Horizon";
 import Footer from "./Footer";
 import Dialog from "./Dialog";
 import Editor from "./editor/Editor";
@@ -37,6 +38,7 @@ function Hero() {
   const change = (step: number) => setIndex((i) => (i + step + FEATURED.length) % FEATURED.length);
   return (
     <section className="hero" aria-labelledby="hero-title">
+      <Horizon />
       <div className="shell hero-inner">
         <div className="hero-intro">
           <h1 id="hero-title">
