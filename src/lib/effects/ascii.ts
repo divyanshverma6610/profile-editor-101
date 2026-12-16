@@ -2,7 +2,7 @@ import type { Prim } from "./primitives";
 import type { EffectParams, InkSampler } from "./types";
 
 /** Light → dark ramp. Index 0 stays empty so highlights read as paper. */
-const RAMP = [" ", ".", ":", "-", "=", "+", "*", "#", "@"];
+const RAMP = [" ", ".", ":", "-", "+", "*", "x", "%", "#", "@"];
 
 /**
  * Typewriter portrait — source luminance mapped onto a density-ordered

@@ -5,7 +5,6 @@
  *  - public/apple-touch-icon.png (180x180)
  *  - public/favicon-16x16.png, public/favicon-32x32.png
  *  - public/favicon.ico (multi-size 16/32/48, PNG payloads)
- *  - src/app/favicon.ico + src/app/apple-icon.png + src/app/icon.png (Next file conventions)
  *  - public/og-image.png (1200x630 social card)
  *
  * Run: node scripts/generate-icons.mjs
@@ -15,11 +14,12 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
-const SRC = path.join(root, "scripts/icon-source.svg");
+const SRC = path.join(root, "public/mark.svg");
 const ICONS_DIR = path.join(root, "public/icons");
 const SIZES = [72, 96, 128, 144, 152, 192, 384, 512];
 
-const svg = await readFile(SRC);
+const mark = await readFile(SRC, "utf8");
+const svg = await readFile(path.join(root, "scripts/icon-source.svg"));
 
 await mkdir(ICONS_DIR, { recursive: true });
 
@@ -76,23 +76,34 @@ await writeFile(path.join(root, "public/favicon.ico"), await buildIco(icoEntries
 console.log("wrote public/favicon.ico (16/32/48)");
 
 // ---- OG image (1200x630) ---------------------------------------------------
-const ogLogo = await sharp(svg, { density: 512 }).resize(228, 228).png().toBuffer();
-const wordmark = Buffer.from(
-  `<svg width="1200" height="220" viewBox="0 0 1200 220" xmlns="http://www.w3.org/2000/svg">
-     <text x="600" y="72" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.5" fill="#0A0A0A" text-anchor="middle">Portraitify</text>
-     <text x="600" y="132" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="17" letter-spacing="7" fill="#737373" text-anchor="middle">ALGORITHMIC PROFILE ART</text>
-     <line x1="560" y1="168" x2="640" y2="168" stroke="#0A0A0A" stroke-width="2"/>
+const horizon = await sharp("public/horizon.webp").resize(1200, 630, { fit: "fill" }).toBuffer();
+const paper = Buffer.from(
+  `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+     <radialGradient id="wash" cx="26%" cy="49%" r="57%">
+       <stop offset="0.3" stop-color="#f6f8ff" stop-opacity=".95"/>
+       <stop offset="1" stop-color="#f6f8ff" stop-opacity=".27"/>
+     </radialGradient>
+     <rect width="1200" height="630" fill="url(#wash)"/>
    </svg>`
 );
-await sharp({
-  create: { width: 1200, height: 630, channels: 3, background: "#FAFAFA" },
-})
+const portrait = await sharp("public/proofs/hero-screenprint.webp").resize(590).toBuffer();
+const logo = await sharp(Buffer.from(mark)).resize(65).png().toBuffer();
+const wordmark = Buffer.from(
+  `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+    <g font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" fill="#0b142c">
+      <text x="73" y="330" font-size="92" font-weight="700" letter-spacing="-6">Portraitify</text>
+      <text x="77" y="398" font-size="36" letter-spacing="-1">Generative portrait studio</text>
+    </g>
+  </svg>`
+);
+await sharp({ create: { width: 1200, height: 630, channels: 3, background: "#f6f8ff" } })
   .composite([
-    { input: ogLogo, left: Math.round((1200 - 228) / 2), top: 132 },
-    { input: wordmark, left: 0, top: 384 },
+    { input: horizon, left: 0, top: 0 },
+    { input: paper, left: 0, top: 0 },
+    { input: portrait, left: 576, top: 40, blend: "multiply" },
+    { input: logo, left: 73, top: 159 },
+    { input: wordmark, left: 0, top: 0 },
   ])
-  .png({ compressionLevel: 9 })
+  .png({ palette: true, quality: 94, compressionLevel: 9 })
   .toFile(path.join(root, "public/og-image.png"));
 console.log("wrote public/og-image.png (1200x630)");
-
-console.log("done.");

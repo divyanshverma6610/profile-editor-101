@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 import { buildWorker } from "./scripts/build-worker.mjs";
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   compiler: {
     runAfterProductionCompile: async ({ distDir }) => { await buildWorker(distDir); },
   },

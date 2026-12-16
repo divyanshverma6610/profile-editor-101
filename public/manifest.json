@@ -6,8 +6,8 @@
   "start_url": "/#studio",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#111113",
-  "theme_color": "#111113",
+  "background_color": "#edf5ff",
+  "theme_color": "#edf5ff",
   "categories": [
     "photo",
     "graphics",

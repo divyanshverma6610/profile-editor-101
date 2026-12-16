@@ -1,4 +1,8 @@
 export type EffectId =
+  | "screenprint"
+  | "engraving"
+  | "risograph"
+  | "cyanotype"
   | "spiral"
   | "lines"
   | "dots"

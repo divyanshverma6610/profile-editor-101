@@ -10,8 +10,8 @@ export function buildLines(size: number, ink: InkSampler, p: EffectParams): Prim
   const t = (p.density - 20) / 180;
   const rows = Math.round(14 + t * 58); // 14 → 72 rows
   const rowH = size / rows;
-  const stepX = Math.max(2, size / 300);
-  const amp = rowH * 2.4 * (0.55 + 0.12 * p.strokeWeight);
+  const stepX = size / 500;
+  const amp = rowH * 2.2;
 
   const prims: Prim[] = [];
   for (let i = 0; i < rows; i++) {
@@ -21,9 +21,10 @@ export function buildLines(size: number, ink: InkSampler, p: EffectParams): Prim
     for (let x = 0; x <= size + stepX * 0.5; x += stepX) {
       const cx = Math.min(x, size);
       const d = ink(cx / size, ny);
-      pts.push(cx, yBase - d * amp);
+      const ripple = Math.sin(cx * Math.PI / stepX * 0.5) * rowH * 0.42 * d * d;
+      pts.push(cx, yBase - d * amp + ripple);
     }
-    prims.push({ kind: "band", pts, w: p.strokeWeight, base: size + 2 });
+    prims.push({ kind: "band", pts, w: p.strokeWeight * rowH * 0.095, base: size + 2 });
   }
   return prims;
 }

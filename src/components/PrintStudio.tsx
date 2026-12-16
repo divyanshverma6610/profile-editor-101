@@ -1,11 +1,16 @@
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronRight, Fingerprint, Grid2X2, Image as ImageIcon, LockKeyhole, Plus, SlidersHorizontal } from "lucide-react";
-import Header, { Brand } from "./Header";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react";
+import Header from "./Header";
+import Horizon from "./Horizon";
+import Footer from "./Footer";
 import Dialog from "./Dialog";
 import Editor from "./editor/Editor";
-import { COLLECTION, type Family, type Study } from "@/lib/collection";
+import SpecularButton from "./SpecularButton";
+import { COLLECTION, FEATURED, type Family, type Study } from "@/lib/collection";
 import { effectById } from "@/lib/effects";
 import { usePortraitify } from "@/lib/store";
 
@@ -16,80 +21,164 @@ function subscribe(callback: () => void) {
 const getHash = () => window.location.hash;
 const getServerHash = () => "";
 const filters = ["All effects", "Linework", "Texture", "Type"] as const;
-const featured = COLLECTION.slice(0, 3);
 
 function openStudy(study: Study) {
   const state = usePortraitify.getState();
   state.setEffect(study.id);
   state.setPaper(study.paper);
+  state.setInk(study.ink);
   if (!state.ownPhoto) state.setDemoPhoto(study.photo);
   window.location.hash = "studio";
 }
 
-function Landing() {
-  const [filter, setFilter] = useState<Family | "All effects">("All effects");
+function Hero() {
   const [index, setIndex] = useState(0);
-  const study = featured[index];
-  const name = effectById(study.id).label;
-  const visible = COLLECTION.filter((s) => filter === "All effects" || s.family === filter);
-  return <main id="home" className="shell">
-    <section className="hero">
-      <div className="hero-intro">
-        <p className="eyebrow"><span className="short-rule"/>Generative portrait studio</p>
-        <h1>Your portrait,<br/><em>reimagined.</em></h1>
-        <p className="hero-copy">Turn a photo into a one-of-a-kind print. Explore ten generative effects, fine-tune the details, and make it yours.</p>
-        <div className="hero-actions">
-          <button className="btn primary" onClick={() => openStudy(study)}><SlidersHorizontal size={17}/>Open studio</button>
-          <a className="btn secondary" href="#effects"><Grid2X2 size={16}/>Explore effects</a>
+  const study = FEATURED[index];
+  const label = effectById(study.id).label;
+  const change = (step: number) => setIndex((i) => (i + step + FEATURED.length) % FEATURED.length);
+  return (
+    <section className="hero" aria-labelledby="hero-title">
+      <Horizon />
+      <div className="shell hero-inner">
+        <div className="hero-intro">
+          <h1 id="hero-title">
+            Your portrait,
+            <br />
+            <span>reimagined.</span>
+          </h1>
+          <p className="hero-copy">
+            Turn a photo into a print with {COLLECTION.length} effects. Choose your ink, paper, and level of
+            detail.
+          </p>
+          <div className="hero-actions">
+            <SpecularButton baseColor="#1141ee" onClick={() => openStudy(study)}>
+              Get Started <ArrowUpRight size={21} />
+            </SpecularButton>
+            <a className="btn secondary" href="#effects">
+              Explore effects <ArrowDown size={18} />
+            </a>
+          </div>
+          <div className="privacy-note">
+            <LockKeyhole size={14} /> Your photos stay on your device
+          </div>
         </div>
-        <div className="privacy-note"><LockKeyhole size={13}/> Photos stay on your device</div>
+        <figure className="hero-proof" aria-label="Featured prints">
+          <div className="hero-art">
+            <Image
+              unoptimized
+              key={study.id}
+              src={`/proofs/hero-${study.id}.webp`}
+              width="1080"
+              height="1080"
+              loading="eager"
+              alt={`A woman listening to music in headphones, printed in ${label}.`}
+              fetchPriority="high"
+              draggable="false"
+            />
+          </div>
+          <figcaption className="proof-pager">
+            <button type="button" aria-label="Previous featured print" onClick={() => change(-1)}>
+              <ChevronLeft size={19} />
+            </button>
+            <span aria-live="polite" aria-atomic="true">
+              <i className="print-icon" aria-hidden="true" />
+              {label}
+            </span>
+            <button type="button" aria-label="Next featured print" onClick={() => change(1)}>
+              <ChevronRight size={19} />
+            </button>
+          </figcaption>
+        </figure>
       </div>
-      <figure className="proof-board" aria-label={`Original portrait and ${name} print`}>
-        <div className="proof-stage">
-          <i className="reg a"/><i className="reg b"/><i className="reg c"/><i className="reg d"/>
-          <figure className="art-print original-print">
-            <img src={`/portraits/${study.photo}.webp`} alt="Original demonstration portrait" fetchPriority="high"/>
-            <figcaption><ImageIcon size={12}/>Original</figcaption>
-          </figure>
-          <figure className="art-print output-print">
-            <img src={`/proofs/${study.id}.webp`} alt={`The same portrait printed in ${name.toLowerCase()}`} fetchPriority="high"/>
-            <figcaption><Fingerprint size={13}/>{name}<span className="print-swatch" /></figcaption>
-          </figure>
-        </div>
-        <figcaption className="proof-toolbar">
-          <span><span className="preview-dot"/><span className="proof-label">Print preview</span><span className="slash">/</span>{name}</span>
-          <div className="proof-pager"><button aria-label="Previous featured print" onClick={() => setIndex((index + featured.length - 1) % featured.length)}><ChevronLeft size={17}/></button>
-            <button aria-label="Next featured print" onClick={() => setIndex((index + 1) % featured.length)}><ChevronRight size={17}/></button></div>
-        </figcaption>
-      </figure>
     </section>
-    <section className="collection" id="effects" aria-labelledby="library-title">
+  );
+}
+
+function Collection() {
+  const [filter, setFilter] = useState<Family | "All effects">("All effects");
+  const visible = COLLECTION.filter((study) => filter === "All effects" || study.family === filter);
+  return (
+    <section className="shell collection" id="effects" aria-labelledby="library-title">
       <div className="collection-top">
-        <div><p className="eyebrow"><span className="short-rule"/>The collection</p><h2 id="library-title">Effect library<span>.</span></h2></div>
-        <div className="filters" aria-label="Filter effects">{filters.map((f) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}{f === "All effects" && <small>{COLLECTION.length}</small>}</button>)}</div>
+        <h2 id="library-title">
+          Effect library<sup>{visible.length.toString().padStart(2, "0")}</sup>
+        </h2>
+        <div className="filters" role="group" aria-label="Filter effects">
+          {filters.map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="effect-grid">{visible.map((s) => <button key={s.id} className="effect-card" onClick={() => openStudy(s)} aria-label={`Open ${effectById(s.id).label} in studio`}>
-        <div className="card-art"><img alt="" src={`/proofs/${s.id}.webp`} width="560" height="560" loading="lazy"/></div>
-        <div className="card-info"><div><span>{s.family}</span><h3>{effectById(s.id).label}</h3></div><Plus size={18}/></div>
-      </button>)}</div>
+      <div className="effect-grid">
+        {visible.map((study) => {
+          const name = effectById(study.id).label;
+          return (
+            <button
+              key={study.id}
+              type="button"
+              className="effect-card"
+              onClick={() => openStudy(study)}
+              aria-label={`Open ${name} in studio`}
+            >
+              <span className="card-art">
+                <Image
+                  unoptimized
+                  alt=""
+                  src={`/proofs/${study.id}.webp`}
+                  width="640"
+                  height="640"
+                  loading="lazy"
+                />
+              </span>
+              <span className="card-info">
+                {name}
+                <ArrowUpRight size={19} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </section>
-  </main>;
+  );
 }
 
 export default function PrintStudio() {
   const hash = useSyncExternalStore(subscribe, getHash, getServerHash);
   const studio = hash === "#studio";
   const [about, setAbout] = useState(false);
+  const openAbout = () => setAbout(true);
   useEffect(() => {
     if (hash === "#effects") document.getElementById("effects")?.scrollIntoView();
     else if (hash) window.scrollTo(0, 0);
   }, [hash]);
-  return <>
-    <Header studio={studio}/>
-    {studio ? <Editor/> : <Landing/>}
-    <footer className="page-footer"><div className="shell footer-inner"><Brand/><div><button onClick={() => setAbout(true)}>About</button>
-      <a href="https://github.com/divyanshverma6610/profile-editor-101" rel="noreferrer" target="_blank">GitHub</a></div></div></footer>
-    {about && <Dialog title="About Portraitify" onClose={() => setAbout(false)}><p>Portraitify turns the light and shadow in your photo into lines, dots, tiles, and type. Every effect runs on your device.</p>
-      <p>Export a 1080 × 1080 PNG, or choose SVG for vector-compatible effects. Once the studio finishes caching on your first online visit, you can edit offline.</p></Dialog>}
-  </>;
+
+  return (
+    <div id="home" className={studio ? "workspace" : "overview"}>
+      <Header onAbout={openAbout} />
+      {studio ? (
+        <Editor />
+      ) : (
+        <main>
+          <Hero />
+          <Collection />
+        </main>
+      )}
+      <Footer onAbout={openAbout} studio={studio} />
+      {about && (
+        <Dialog title="About Portraitify" onClose={() => setAbout(false)}>
+          <p>
+            Portraitify turns the light and shadow in a photo into prints made of lines, dots, ink, or type.
+            All {COLLECTION.length} effects run on your device.
+          </p>
+          <p>
+            Choose a photo, crop it to a square, then pick an effect and adjust the ink and paper. Download a
+            1080 × 1080 PNG, or choose SVG for vector effects.
+          </p>
+          <p>Once the studio finishes caching on your first online visit, you can edit offline.</p>
+        </Dialog>
+      )}
+    </div>
+  );
 }

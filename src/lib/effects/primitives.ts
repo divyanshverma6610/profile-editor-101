@@ -42,6 +42,11 @@ export interface TextPrim {
   px: number;
 }
 
+interface RibbonPrim {
+  kind: "ribbon";
+  pts: number[];
+}
+
 interface SquarePrim {
   kind: "square";
   x: number;
@@ -49,7 +54,7 @@ interface SquarePrim {
   side: number;
 }
 
-export type Prim = SquarePrim | CirclePrim | PolylinePrim | VarlinePrim | BandPrim | TextPrim;
+export type Prim = RibbonPrim | SquarePrim | CirclePrim | PolylinePrim | VarlinePrim | BandPrim | TextPrim;
 
 const MONO_STACK = `"Geist Mono", "JetBrains Mono", ui-monospace, monospace`;
 
@@ -61,7 +66,7 @@ export function paintCanvas(
   ctx: CanvasRenderingContext2D,
   prims: Prim[],
   size: number,
-  paper: string = PAPER
+  paper: string = PAPER, color: string = INK
 ) {
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, size, size);
@@ -70,26 +75,31 @@ export function paintCanvas(
 
   for (const prim of prims) {
     switch (prim.kind) {
+      case "ribbon":
+        tracePolyline(ctx, prim.pts, true);
+        ctx.fillStyle = color;
+        ctx.fill();
+        break;
       case "square":
-        ctx.fillStyle = INK;
+        ctx.fillStyle = color;
         ctx.fillRect(prim.x, prim.y, prim.side, prim.side);
         break;
       case "circle": {
         ctx.beginPath();
-        ctx.fillStyle = INK;
+        ctx.fillStyle = color;
         ctx.arc(prim.x, prim.y, prim.r, 0, Math.PI * 2);
         ctx.fill();
         break;
       }
       case "polyline": {
         tracePolyline(ctx, prim.pts, prim.close);
-        ctx.strokeStyle = INK;
+        ctx.strokeStyle = color;
         ctx.lineWidth = prim.w;
         ctx.stroke();
         break;
       }
       case "varline": {
-        ctx.strokeStyle = INK;
+        ctx.strokeStyle = color;
         for (let i = 0; i < prim.pts.length / 2 - 1; i++) {
           ctx.beginPath();
           ctx.moveTo(prim.pts[i * 2], prim.pts[i * 2 + 1]);
@@ -111,14 +121,14 @@ export function paintCanvas(
         ctx.fillStyle = paper;
         ctx.fill();
         tracePolyline(ctx, prim.pts, false);
-        ctx.strokeStyle = INK;
+        ctx.strokeStyle = color;
         ctx.lineWidth = prim.w;
         ctx.stroke();
         break;
       }
       case "text": {
-        ctx.fillStyle = INK;
-        ctx.font = `${prim.px}px ${MONO_STACK}`;
+        ctx.fillStyle = color;
+        ctx.font = `bold ${prim.px}px ${MONO_STACK}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(prim.ch, prim.x, prim.y);
@@ -142,7 +152,7 @@ function tracePolyline(ctx: CanvasRenderingContext2D, pts: number[], close?: boo
 
 const f = (n: number) => Math.round(n * 10) / 10;
 
-export function buildSvg(prims: Prim[], size: number, paper: string = PAPER): string {
+export function buildSvg(prims: Prim[], size: number, paper: string = PAPER, color: string = INK): string {
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">`,
     `<rect width="${size}" height="${size}" fill="${paper}"/>`,
@@ -150,18 +160,21 @@ export function buildSvg(prims: Prim[], size: number, paper: string = PAPER): st
 
   for (const prim of prims) {
     switch (prim.kind) {
+      case "ribbon":
+        parts.push(`<polygon points="${pairPoints(prim.pts)}" fill="${color}"/>`);
+        break;
       case "square":
-        parts.push(`<rect x="${f(prim.x)}" y="${f(prim.y)}" width="${f(prim.side)}" height="${f(prim.side)}" fill="${INK}"/>`);
+        parts.push(`<rect x="${f(prim.x)}" y="${f(prim.y)}" width="${f(prim.side)}" height="${f(prim.side)}" fill="${color}"/>`);
         break;
       case "circle":
         parts.push(
-          `<circle cx="${f(prim.x)}" cy="${f(prim.y)}" r="${f(prim.r)}" fill="${INK}"/>`
+          `<circle cx="${f(prim.x)}" cy="${f(prim.y)}" r="${f(prim.r)}" fill="${color}"/>`
         );
         break;
       case "polyline": {
         const points = pairPoints(prim.close ? [...prim.pts, ...prim.pts.slice(0, 2)] : prim.pts);
         parts.push(
-          `<polyline points="${points}" fill="none" stroke="${INK}" stroke-width="${f(
+          `<polyline points="${points}" fill="none" stroke="${color}" stroke-width="${f(
             prim.w
           )}" stroke-linecap="round" stroke-linejoin="round"${
             prim.close ? ' data-closed="true"' : ""
@@ -177,7 +190,7 @@ export function buildSvg(prims: Prim[], size: number, paper: string = PAPER): st
           `<polygon points="${curve} ${lastX},${f(prim.base)} ${firstX},${f(
             prim.base
           )}" fill="${paper}"/>`,
-          `<polyline points="${curve}" fill="none" stroke="${INK}" stroke-width="${f(
+          `<polyline points="${curve}" fill="none" stroke="${color}" stroke-width="${f(
             prim.w
           )}" stroke-linecap="round" stroke-linejoin="round"/>`
         );
@@ -189,7 +202,7 @@ export function buildSvg(prims: Prim[], size: number, paper: string = PAPER): st
             `<text x="${f(prim.x)}" y="${f(prim.y)}" font-family="${MONO_STACK.replace(
               /"/g,
               "'"
-            )}" font-size="${f(prim.px)}" text-anchor="middle" dominant-baseline="central" fill="${INK}">${escapeXml(
+            )}" font-weight="bold" font-size="${f(prim.px)}" text-anchor="middle" dominant-baseline="central" fill="${color}">${escapeXml(
               prim.ch
             )}</text>`
           );
